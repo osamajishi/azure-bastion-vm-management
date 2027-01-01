@@ -1,75 +1,57 @@
-# Managing Virtual Machines with Azure Bastion
+# Managing a Private Virtual Machine with Azure Bastion
 
-Comprehensive infrastructure provisioning details covering the setup, configuration, and secure browser-based management of a private Linux virtual machine using Azure Bastion Host and SSH public key authentication.
+## Objective
 
----
+Deploy a private Linux virtual machine without a public IP address and manage it securely through Azure Bastion with SSH public key authentication.
 
-## 1. Architecture & Provisioned Resources
+## Resources Created
 
-### Core Infrastructure Topology
+- Virtual machine `internalappvm`, Standard B2s, Ubuntu 24.04 LTS, East US Zone 1
+- Virtual network `vnet-eastus-1`, `172.16.0.0/16`
+- Workload subnet `snet-eastus-1`, `172.16.0.0/24`
+- Bastion subnet `AzureBastionSubnet`, `172.16.1.0/26`
+- Azure Bastion host `vnet-eastus-1-bastion`, Premium tier, 2 scale units
+- Bastion public IP address `vneteastus1ip304`
+- Network security group `internalappvm-nsg`
+- ARM template `template.json` at the repository root
 
-| Resource Type | Resource Name | Specification / Tier | Region / Location |
-| :--- | :--- | :--- | :--- |
-| **Virtual Machine** | `internalappvm` | Standard_B2s, Ubuntu 24.04 LTS (Trusted Launch) | East US (Zone 1) |
-| **Virtual Network** | `vnet-eastus-1` | `172.16.0.0/16` Address Space | East US |
-| **Workload Subnet** | `snet-eastus-1` | `172.16.0.0/24` Address Prefix | East US |
-| **Bastion Subnet** | `AzureBastionSubnet` | `172.16.1.0/26` Address Prefix | East US |
-| **Azure Bastion Host** | `vnet-eastus-1-bastion` | Premium Tier, 2 Scale Units | East US |
-| **Bastion Public IP** | `vneteastus1ip304` | Static Standard IPv4 (`40.114.118.102`) | East US |
-| **Network Security Group** | `internalappvm-nsg` | Associated with `internalappvm255` NIC | East US |
+## Implementation
 
----
+### 1. Configure the virtual network subnets
 
-### Provisioned Environment Validation
+Created `AzureBastionSubnet` alongside `snet-eastus-1` in `vnet-eastus-1` to host the Azure Bastion instance.
 
-![Resource Group Inventory](images/resources.png)
+![Virtual network subnets](images/03-virtual-network-subnets.png)
 
-*Resource group overview confirming successful provisioning of the private virtual machine, network security group, network interface, OS disk, virtual network, Azure Bastion host, and public IP address.*[cite: 26]
+### 2. Generate an SSH key pair
 
----
+Generated a 4096-bit RSA SSH key pair with `ssh-keygen` for authentication to the virtual machine.
 
-![Azure Bastion Overview](images/vnet-basiton.png)
+![Generate SSH key pair](images/04-generate-ssh-key-pair.png)
 
-*Azure Bastion host overview pane displaying host settings, Premium tier configuration, and associated public IP address.*[cite: 28]
+### 3. Deploy the private virtual machine
 
----
+Provisioned `internalappvm` on `snet-eastus-1` with private IP address `172.16.0.4` and no public IP address.
 
-## 2. Step-by-Step Implementation
+![Internal virtual machine](images/05-internal-virtual-machine.png)
 
-### Step 1: Configure Virtual Network Subnets
+### 4. Review the Bastion host and resources
 
-Created `AzureBastionSubnet` alongside `snet-eastus-1` within `vnet-eastus-1` to dedicatedly host the Azure Bastion instance.
+Confirmed the Bastion host settings, Premium tier configuration, and associated public IP address, and reviewed the resource group resources in East US.
 
-![Virtual Network Subnets](images/azure-basiton-subnet.png)
+![Bastion host overview](images/02-bastion-host-overview.png)
 
-*Virtual network subnet configuration showcasing snet-eastus-1 and AzureBastionSubnet address ranges.*[cite: 23]
+![Resource group resources](images/01-resource-group-resources.png)
 
----
+## Validation
 
-### Step 2: Generate RSA SSH Key Pair
+Established a browser-based SSH session to `internalappvm` through Azure Bastion using the generated SSH private key, confirming secure management without a public IP address on the virtual machine.
 
-Generated a 4096-bit RSA SSH key pair on the local management client for secure authentication to the virtual machine.
+![Connect via Bastion](images/06-connect-via-bastion.png)
 
-![Generate SSH Key](images/public-key.png)
+## Key Learnings
 
-*Creating a 4096-bit RSA key pair using ssh-keygen command in PowerShell.*[cite: 25]
-
----
-
-### Step 3: Deploy Private Virtual Machine Without Public IP
-
-Provisioned `internalappvm` on `snet-eastus-1` without assigning a public IP address, securing access exclusively through internal network interfaces.
-
-![Internal Virtual Machine Overview](images/internalappvm.png)
-
-*Virtual machine overview pane confirming running status, private IP address 172.16.0.4, and no associated public IP.*[cite: 24]
-
----
-
-### Step 4: Validate Secure Connection via Azure Bastion
-
-Established a secure, browser-based SSH session to `internalappvm` using Azure Bastion and the generated SSH private key.
-
-![Validate Bastion Connection](images/validate-connect-vm.png)
-
-*Successful terminal session established inside the Azure Portal browser interface via Azure Bastion.*[cite: 27]
+- Azure Bastion deployment and the dedicated Bastion subnet
+- Private virtual machines without public IP addresses
+- SSH public key authentication
+- Secure browser-based virtual machine management
